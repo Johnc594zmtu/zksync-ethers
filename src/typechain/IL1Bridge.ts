@@ -23,29 +23,72 @@ import type {
   TypedContractMethod,
 } from "./common";
 
+export type L2TransactionRequestTwoBridgesInnerStruct = {
+  magicValue: BytesLike;
+  l2Contract: AddressLike;
+  l2Calldata: BytesLike;
+  factoryDeps: BytesLike[];
+  txDataHash: BytesLike;
+};
+
+export type L2TransactionRequestTwoBridgesInnerStructOutput = [
+  magicValue: string,
+  l2Contract: string,
+  l2Calldata: string,
+  factoryDeps: string[],
+  txDataHash: string
+] & {
+  magicValue: string;
+  l2Contract: string;
+  l2Calldata: string;
+  factoryDeps: string[];
+  txDataHash: string;
+};
+
 export interface IL1BridgeInterface extends Interface {
   getFunction(
     nameOrSignature:
+      | "bridgehub"
+      | "bridgehubConfirmL2Transaction"
+      | "bridgehubDeposit"
+      | "bridgehubDepositBaseToken"
       | "claimFailedDeposit"
       | "deposit"
+      | "depositHappened"
       | "finalizeWithdrawal"
-      | "isWithdrawalFinalized"
-      | "l2Bridge"
-      | "l2TokenAddress"
+      | "isWithdrawalFinalizedShared"
+      | "l2BridgeAddress"
   ): FunctionFragment;
 
   getEvent(
     nameOrSignatureOrTopic:
-      | "ClaimedFailedDeposit"
-      | "DepositInitiated"
-      | "WithdrawalFinalized"
+      | "BridgehubDepositFinalized"
+      | "BridgehubDepositInitiatedSharedBridge"
+      | "ClaimedFailedDepositSharedBridge"
+      | "DepositInitiatedSharedBridge"
+      | "WithdrawalFinalizedSharedBridge"
   ): EventFragment;
 
+  encodeFunctionData(functionFragment: "bridgehub", values?: undefined): string;
+  encodeFunctionData(
+    functionFragment: "bridgehubConfirmL2Transaction",
+    values: [BigNumberish, BytesLike, BytesLike]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "bridgehubDeposit",
+    values: [BigNumberish, AddressLike, BytesLike]
+  ): string;
+  encodeFunctionData(
+    functionFragment: "bridgehubDepositBaseToken",
+    values: [BigNumberish, AddressLike, AddressLike, BigNumberish]
+  ): string;
   encodeFunctionData(
     functionFragment: "claimFailedDeposit",
     values: [
+      BigNumberish,
       AddressLike,
       AddressLike,
+      BigNumberish,
       BytesLike,
       BigNumberish,
       BigNumberish,
@@ -56,8 +99,10 @@ export interface IL1BridgeInterface extends Interface {
   encodeFunctionData(
     functionFragment: "deposit",
     values: [
+      BigNumberish,
       AddressLike,
       AddressLike,
+      BigNumberish,
       BigNumberish,
       BigNumberish,
       BigNumberish,
@@ -65,47 +110,108 @@ export interface IL1BridgeInterface extends Interface {
     ]
   ): string;
   encodeFunctionData(
+    functionFragment: "depositHappened",
+    values: [BigNumberish, BytesLike]
+  ): string;
+  encodeFunctionData(
     functionFragment: "finalizeWithdrawal",
-    values: [BigNumberish, BigNumberish, BigNumberish, BytesLike, BytesLike[]]
+    values: [
+      BigNumberish,
+      BigNumberish,
+      BigNumberish,
+      BigNumberish,
+      BytesLike,
+      BytesLike[]
+    ]
   ): string;
   encodeFunctionData(
-    functionFragment: "isWithdrawalFinalized",
-    values: [BigNumberish, BigNumberish]
+    functionFragment: "isWithdrawalFinalizedShared",
+    values: [BigNumberish, BigNumberish, BigNumberish]
   ): string;
-  encodeFunctionData(functionFragment: "l2Bridge", values?: undefined): string;
   encodeFunctionData(
-    functionFragment: "l2TokenAddress",
-    values: [AddressLike]
+    functionFragment: "l2BridgeAddress",
+    values: [BigNumberish]
   ): string;
 
+  decodeFunctionResult(functionFragment: "bridgehub", data: BytesLike): Result;
+  decodeFunctionResult(
+    functionFragment: "bridgehubConfirmL2Transaction",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(
+    functionFragment: "bridgehubDeposit",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(
+    functionFragment: "bridgehubDepositBaseToken",
+    data: BytesLike
+  ): Result;
   decodeFunctionResult(
     functionFragment: "claimFailedDeposit",
     data: BytesLike
   ): Result;
   decodeFunctionResult(functionFragment: "deposit", data: BytesLike): Result;
   decodeFunctionResult(
+    functionFragment: "depositHappened",
+    data: BytesLike
+  ): Result;
+  decodeFunctionResult(
     functionFragment: "finalizeWithdrawal",
     data: BytesLike
   ): Result;
   decodeFunctionResult(
-    functionFragment: "isWithdrawalFinalized",
+    functionFragment: "isWithdrawalFinalizedShared",
     data: BytesLike
   ): Result;
-  decodeFunctionResult(functionFragment: "l2Bridge", data: BytesLike): Result;
   decodeFunctionResult(
-    functionFragment: "l2TokenAddress",
+    functionFragment: "l2BridgeAddress",
     data: BytesLike
   ): Result;
 }
 
-export namespace ClaimedFailedDepositEvent {
+export namespace BridgehubDepositFinalizedEvent {
   export type InputTuple = [
+    chainId: BigNumberish,
+    txDataHash: BytesLike,
+    l2DepositTxHash: BytesLike
+  ];
+  export type OutputTuple = [
+    chainId: bigint,
+    txDataHash: string,
+    l2DepositTxHash: string
+  ];
+  export interface OutputObject {
+    chainId: bigint;
+    txDataHash: string;
+    l2DepositTxHash: string;
+  }
+  export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>;
+  export type Filter = TypedDeferredTopicFilter<Event>;
+  export type Log = TypedEventLog<Event>;
+  export type LogDescription = TypedLogDescription<Event>;
+}
+
+export namespace BridgehubDepositInitiatedSharedBridgeEvent {
+  export type InputTuple = [
+    chainId: BigNumberish,
+    txDataHash: BytesLike,
+    from: AddressLike,
     to: AddressLike,
     l1Token: AddressLike,
     amount: BigNumberish
   ];
-  export type OutputTuple = [to: string, l1Token: string, amount: bigint];
+  export type OutputTuple = [
+    chainId: bigint,
+    txDataHash: string,
+    from: string,
+    to: string,
+    l1Token: string,
+    amount: bigint
+  ];
   export interface OutputObject {
+    chainId: bigint;
+    txDataHash: string;
+    from: string;
     to: string;
     l1Token: string;
     amount: bigint;
@@ -116,8 +222,34 @@ export namespace ClaimedFailedDepositEvent {
   export type LogDescription = TypedLogDescription<Event>;
 }
 
-export namespace DepositInitiatedEvent {
+export namespace ClaimedFailedDepositSharedBridgeEvent {
   export type InputTuple = [
+    chainId: BigNumberish,
+    to: AddressLike,
+    l1Token: AddressLike,
+    amount: BigNumberish
+  ];
+  export type OutputTuple = [
+    chainId: bigint,
+    to: string,
+    l1Token: string,
+    amount: bigint
+  ];
+  export interface OutputObject {
+    chainId: bigint;
+    to: string;
+    l1Token: string;
+    amount: bigint;
+  }
+  export type Event = TypedContractEvent<InputTuple, OutputTuple, OutputObject>;
+  export type Filter = TypedDeferredTopicFilter<Event>;
+  export type Log = TypedEventLog<Event>;
+  export type LogDescription = TypedLogDescription<Event>;
+}
+
+export namespace DepositInitiatedSharedBridgeEvent {
+  export type InputTuple = [
+    chainId: BigNumberish,
     l2DepositTxHash: BytesLike,
     from: AddressLike,
     to: AddressLike,
@@ -125,6 +257,7 @@ export namespace DepositInitiatedEvent {
     amount: BigNumberish
   ];
   export type OutputTuple = [
+    chainId: bigint,
     l2DepositTxHash: string,
     from: string,
     to: string,
@@ -132,6 +265,7 @@ export namespace DepositInitiatedEvent {
     amount: bigint
   ];
   export interface OutputObject {
+    chainId: bigint;
     l2DepositTxHash: string;
     from: string;
     to: string;
@@ -144,14 +278,21 @@ export namespace DepositInitiatedEvent {
   export type LogDescription = TypedLogDescription<Event>;
 }
 
-export namespace WithdrawalFinalizedEvent {
+export namespace WithdrawalFinalizedSharedBridgeEvent {
   export type InputTuple = [
+    chainId: BigNumberish,
     to: AddressLike,
     l1Token: AddressLike,
     amount: BigNumberish
   ];
-  export type OutputTuple = [to: string, l1Token: string, amount: bigint];
+  export type OutputTuple = [
+    chainId: bigint,
+    to: string,
+    l1Token: string,
+    amount: bigint
+  ];
   export interface OutputObject {
+    chainId: bigint;
     to: string;
     l1Token: string;
     amount: bigint;
@@ -205,10 +346,37 @@ export interface IL1Bridge extends BaseContract {
     event?: TCEvent
   ): Promise<this>;
 
+  bridgehub: TypedContractMethod<[], [string], "view">;
+
+  bridgehubConfirmL2Transaction: TypedContractMethod<
+    [_chainId: BigNumberish, _txDataHash: BytesLike, _txHash: BytesLike],
+    [void],
+    "nonpayable"
+  >;
+
+  bridgehubDeposit: TypedContractMethod<
+    [_chainId: BigNumberish, _prevMsgSender: AddressLike, _data: BytesLike],
+    [L2TransactionRequestTwoBridgesInnerStructOutput],
+    "payable"
+  >;
+
+  bridgehubDepositBaseToken: TypedContractMethod<
+    [
+      _chainId: BigNumberish,
+      _prevMsgSender: AddressLike,
+      _l1Token: AddressLike,
+      _amount: BigNumberish
+    ],
+    [void],
+    "payable"
+  >;
+
   claimFailedDeposit: TypedContractMethod<
     [
+      _chainId: BigNumberish,
       _depositSender: AddressLike,
       _l1Token: AddressLike,
+      _amount: BigNumberish,
       _l2TxHash: BytesLike,
       _l2BatchNumber: BigNumberish,
       _l2MessageIndex: BigNumberish,
@@ -221,8 +389,10 @@ export interface IL1Bridge extends BaseContract {
 
   deposit: TypedContractMethod<
     [
+      _chainId: BigNumberish,
       _l2Receiver: AddressLike,
       _l1Token: AddressLike,
+      _mintValue: BigNumberish,
       _amount: BigNumberish,
       _l2TxGasLimit: BigNumberish,
       _l2TxGasPerPubdataByte: BigNumberish,
@@ -232,8 +402,15 @@ export interface IL1Bridge extends BaseContract {
     "payable"
   >;
 
+  depositHappened: TypedContractMethod<
+    [_chainId: BigNumberish, _l2TxHash: BytesLike],
+    [string],
+    "view"
+  >;
+
   finalizeWithdrawal: TypedContractMethod<
     [
+      _chainId: BigNumberish,
       _l2BatchNumber: BigNumberish,
       _l2MessageIndex: BigNumberish,
       _l2TxNumberInBatch: BigNumberish,
@@ -244,16 +421,18 @@ export interface IL1Bridge extends BaseContract {
     "nonpayable"
   >;
 
-  isWithdrawalFinalized: TypedContractMethod<
-    [_l2BatchNumber: BigNumberish, _l2MessageIndex: BigNumberish],
+  isWithdrawalFinalizedShared: TypedContractMethod<
+    [
+      _chainId: BigNumberish,
+      _l2BatchNumber: BigNumberish,
+      _l2MessageIndex: BigNumberish
+    ],
     [boolean],
     "view"
   >;
 
-  l2Bridge: TypedContractMethod<[], [string], "view">;
-
-  l2TokenAddress: TypedContractMethod<
-    [_l1Token: AddressLike],
+  l2BridgeAddress: TypedContractMethod<
+    [_chainId: BigNumberish],
     [string],
     "view"
   >;
@@ -263,11 +442,42 @@ export interface IL1Bridge extends BaseContract {
   ): T;
 
   getFunction(
+    nameOrSignature: "bridgehub"
+  ): TypedContractMethod<[], [string], "view">;
+  getFunction(
+    nameOrSignature: "bridgehubConfirmL2Transaction"
+  ): TypedContractMethod<
+    [_chainId: BigNumberish, _txDataHash: BytesLike, _txHash: BytesLike],
+    [void],
+    "nonpayable"
+  >;
+  getFunction(
+    nameOrSignature: "bridgehubDeposit"
+  ): TypedContractMethod<
+    [_chainId: BigNumberish, _prevMsgSender: AddressLike, _data: BytesLike],
+    [L2TransactionRequestTwoBridgesInnerStructOutput],
+    "payable"
+  >;
+  getFunction(
+    nameOrSignature: "bridgehubDepositBaseToken"
+  ): TypedContractMethod<
+    [
+      _chainId: BigNumberish,
+      _prevMsgSender: AddressLike,
+      _l1Token: AddressLike,
+      _amount: BigNumberish
+    ],
+    [void],
+    "payable"
+  >;
+  getFunction(
     nameOrSignature: "claimFailedDeposit"
   ): TypedContractMethod<
     [
+      _chainId: BigNumberish,
       _depositSender: AddressLike,
       _l1Token: AddressLike,
+      _amount: BigNumberish,
       _l2TxHash: BytesLike,
       _l2BatchNumber: BigNumberish,
       _l2MessageIndex: BigNumberish,
@@ -281,8 +491,10 @@ export interface IL1Bridge extends BaseContract {
     nameOrSignature: "deposit"
   ): TypedContractMethod<
     [
+      _chainId: BigNumberish,
       _l2Receiver: AddressLike,
       _l1Token: AddressLike,
+      _mintValue: BigNumberish,
       _amount: BigNumberish,
       _l2TxGasLimit: BigNumberish,
       _l2TxGasPerPubdataByte: BigNumberish,
@@ -292,9 +504,17 @@ export interface IL1Bridge extends BaseContract {
     "payable"
   >;
   getFunction(
+    nameOrSignature: "depositHappened"
+  ): TypedContractMethod<
+    [_chainId: BigNumberish, _l2TxHash: BytesLike],
+    [string],
+    "view"
+  >;
+  getFunction(
     nameOrSignature: "finalizeWithdrawal"
   ): TypedContractMethod<
     [
+      _chainId: BigNumberish,
       _l2BatchNumber: BigNumberish,
       _l2MessageIndex: BigNumberish,
       _l2TxNumberInBatch: BigNumberish,
@@ -305,73 +525,110 @@ export interface IL1Bridge extends BaseContract {
     "nonpayable"
   >;
   getFunction(
-    nameOrSignature: "isWithdrawalFinalized"
+    nameOrSignature: "isWithdrawalFinalizedShared"
   ): TypedContractMethod<
-    [_l2BatchNumber: BigNumberish, _l2MessageIndex: BigNumberish],
+    [
+      _chainId: BigNumberish,
+      _l2BatchNumber: BigNumberish,
+      _l2MessageIndex: BigNumberish
+    ],
     [boolean],
     "view"
   >;
   getFunction(
-    nameOrSignature: "l2Bridge"
-  ): TypedContractMethod<[], [string], "view">;
-  getFunction(
-    nameOrSignature: "l2TokenAddress"
-  ): TypedContractMethod<[_l1Token: AddressLike], [string], "view">;
+    nameOrSignature: "l2BridgeAddress"
+  ): TypedContractMethod<[_chainId: BigNumberish], [string], "view">;
 
   getEvent(
-    key: "ClaimedFailedDeposit"
+    key: "BridgehubDepositFinalized"
   ): TypedContractEvent<
-    ClaimedFailedDepositEvent.InputTuple,
-    ClaimedFailedDepositEvent.OutputTuple,
-    ClaimedFailedDepositEvent.OutputObject
+    BridgehubDepositFinalizedEvent.InputTuple,
+    BridgehubDepositFinalizedEvent.OutputTuple,
+    BridgehubDepositFinalizedEvent.OutputObject
   >;
   getEvent(
-    key: "DepositInitiated"
+    key: "BridgehubDepositInitiatedSharedBridge"
   ): TypedContractEvent<
-    DepositInitiatedEvent.InputTuple,
-    DepositInitiatedEvent.OutputTuple,
-    DepositInitiatedEvent.OutputObject
+    BridgehubDepositInitiatedSharedBridgeEvent.InputTuple,
+    BridgehubDepositInitiatedSharedBridgeEvent.OutputTuple,
+    BridgehubDepositInitiatedSharedBridgeEvent.OutputObject
   >;
   getEvent(
-    key: "WithdrawalFinalized"
+    key: "ClaimedFailedDepositSharedBridge"
   ): TypedContractEvent<
-    WithdrawalFinalizedEvent.InputTuple,
-    WithdrawalFinalizedEvent.OutputTuple,
-    WithdrawalFinalizedEvent.OutputObject
+    ClaimedFailedDepositSharedBridgeEvent.InputTuple,
+    ClaimedFailedDepositSharedBridgeEvent.OutputTuple,
+    ClaimedFailedDepositSharedBridgeEvent.OutputObject
+  >;
+  getEvent(
+    key: "DepositInitiatedSharedBridge"
+  ): TypedContractEvent<
+    DepositInitiatedSharedBridgeEvent.InputTuple,
+    DepositInitiatedSharedBridgeEvent.OutputTuple,
+    DepositInitiatedSharedBridgeEvent.OutputObject
+  >;
+  getEvent(
+    key: "WithdrawalFinalizedSharedBridge"
+  ): TypedContractEvent<
+    WithdrawalFinalizedSharedBridgeEvent.InputTuple,
+    WithdrawalFinalizedSharedBridgeEvent.OutputTuple,
+    WithdrawalFinalizedSharedBridgeEvent.OutputObject
   >;
 
   filters: {
-    "ClaimedFailedDeposit(address,address,uint256)": TypedContractEvent<
-      ClaimedFailedDepositEvent.InputTuple,
-      ClaimedFailedDepositEvent.OutputTuple,
-      ClaimedFailedDepositEvent.OutputObject
+    "BridgehubDepositFinalized(uint256,bytes32,bytes32)": TypedContractEvent<
+      BridgehubDepositFinalizedEvent.InputTuple,
+      BridgehubDepositFinalizedEvent.OutputTuple,
+      BridgehubDepositFinalizedEvent.OutputObject
     >;
-    ClaimedFailedDeposit: TypedContractEvent<
-      ClaimedFailedDepositEvent.InputTuple,
-      ClaimedFailedDepositEvent.OutputTuple,
-      ClaimedFailedDepositEvent.OutputObject
-    >;
-
-    "DepositInitiated(bytes32,address,address,address,uint256)": TypedContractEvent<
-      DepositInitiatedEvent.InputTuple,
-      DepositInitiatedEvent.OutputTuple,
-      DepositInitiatedEvent.OutputObject
-    >;
-    DepositInitiated: TypedContractEvent<
-      DepositInitiatedEvent.InputTuple,
-      DepositInitiatedEvent.OutputTuple,
-      DepositInitiatedEvent.OutputObject
+    BridgehubDepositFinalized: TypedContractEvent<
+      BridgehubDepositFinalizedEvent.InputTuple,
+      BridgehubDepositFinalizedEvent.OutputTuple,
+      BridgehubDepositFinalizedEvent.OutputObject
     >;
 
-    "WithdrawalFinalized(address,address,uint256)": TypedContractEvent<
-      WithdrawalFinalizedEvent.InputTuple,
-      WithdrawalFinalizedEvent.OutputTuple,
-      WithdrawalFinalizedEvent.OutputObject
+    "BridgehubDepositInitiatedSharedBridge(uint256,bytes32,address,address,address,uint256)": TypedContractEvent<
+      BridgehubDepositInitiatedSharedBridgeEvent.InputTuple,
+      BridgehubDepositInitiatedSharedBridgeEvent.OutputTuple,
+      BridgehubDepositInitiatedSharedBridgeEvent.OutputObject
     >;
-    WithdrawalFinalized: TypedContractEvent<
-      WithdrawalFinalizedEvent.InputTuple,
-      WithdrawalFinalizedEvent.OutputTuple,
-      WithdrawalFinalizedEvent.OutputObject
+    BridgehubDepositInitiatedSharedBridge: TypedContractEvent<
+      BridgehubDepositInitiatedSharedBridgeEvent.InputTuple,
+      BridgehubDepositInitiatedSharedBridgeEvent.OutputTuple,
+      BridgehubDepositInitiatedSharedBridgeEvent.OutputObject
+    >;
+
+    "ClaimedFailedDepositSharedBridge(uint256,address,address,uint256)": TypedContractEvent<
+      ClaimedFailedDepositSharedBridgeEvent.InputTuple,
+      ClaimedFailedDepositSharedBridgeEvent.OutputTuple,
+      ClaimedFailedDepositSharedBridgeEvent.OutputObject
+    >;
+    ClaimedFailedDepositSharedBridge: TypedContractEvent<
+      ClaimedFailedDepositSharedBridgeEvent.InputTuple,
+      ClaimedFailedDepositSharedBridgeEvent.OutputTuple,
+      ClaimedFailedDepositSharedBridgeEvent.OutputObject
+    >;
+
+    "DepositInitiatedSharedBridge(uint256,bytes32,address,address,address,uint256)": TypedContractEvent<
+      DepositInitiatedSharedBridgeEvent.InputTuple,
+      DepositInitiatedSharedBridgeEvent.OutputTuple,
+      DepositInitiatedSharedBridgeEvent.OutputObject
+    >;
+    DepositInitiatedSharedBridge: TypedContractEvent<
+      DepositInitiatedSharedBridgeEvent.InputTuple,
+      DepositInitiatedSharedBridgeEvent.OutputTuple,
+      DepositInitiatedSharedBridgeEvent.OutputObject
+    >;
+
+    "WithdrawalFinalizedSharedBridge(uint256,address,address,uint256)": TypedContractEvent<
+      WithdrawalFinalizedSharedBridgeEvent.InputTuple,
+      WithdrawalFinalizedSharedBridgeEvent.OutputTuple,
+      WithdrawalFinalizedSharedBridgeEvent.OutputObject
+    >;
+    WithdrawalFinalizedSharedBridge: TypedContractEvent<
+      WithdrawalFinalizedSharedBridgeEvent.InputTuple,
+      WithdrawalFinalizedSharedBridgeEvent.OutputTuple,
+      WithdrawalFinalizedSharedBridgeEvent.OutputObject
     >;
   };
 }
