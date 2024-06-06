@@ -36,7 +36,7 @@ const _abi = [
     ],
     name: "finalizeDeposit",
     outputs: [],
-    stateMutability: "payable",
+    stateMutability: "nonpayable",
     type: "function",
   },
   {

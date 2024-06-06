@@ -117,7 +117,7 @@ export interface IL2Bridge extends BaseContract {
       _data: BytesLike
     ],
     [void],
-    "payable"
+    "nonpayable"
   >;
 
   l1Bridge: TypedContractMethod<[], [string], "view">;
@@ -155,7 +155,7 @@ export interface IL2Bridge extends BaseContract {
       _data: BytesLike
     ],
     [void],
-    "payable"
+    "nonpayable"
   >;
   getFunction(
     nameOrSignature: "l1Bridge"
